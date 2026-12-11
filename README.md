@@ -1,37 +1,95 @@
 # Elditron
 
-Elditron keeps more than ten Elden Ring Seamless Co-op characters on one computer. Each "scroll" is a full save with ten character slots, and you pick which one the game uses.
+A save manager for the Elden Ring [Seamless Co-op](https://github.com/LukeYui/EldenRingSeamlessCoopRelease) mod on Linux.
+
+The game allows ten characters per save. Elditron keeps as many saves as you like, called scrolls, and lets you choose which one the game uses.
+
+![Elditron showing a list of scrolls and the ten character slots of the selected one](docs/screenshot.png)
+
+## Features
+
+- Create, load, duplicate, rename, reorder, annotate, import, export and delete scrolls. Deleted scrolls can be recovered.
+- Move, copy and delete characters, including dragging them from one scroll to another.
+- See each character's name, level and play time.
+- Keep the active scroll up to date while you play.
+- Back up before every change, with a version history for each scroll.
+
+Elditron reads and writes only the co-op save, `ER0000.co2`. It leaves your regular Elden Ring save, `ER0000.sl2`, alone.
+
+## Requirements
+
+- 64-bit Linux with Steam, native or Flatpak.
+- Elden Ring with Seamless Co-op, run through Proton at least once so that a save exists.
+- FUSE 2 (`libfuse.so.2`), which AppImages need.
+
+It has been used on Aurora (Fedora Kinoite) with the Flatpak version of Steam and the mod added as a non-Steam game.
+
+## Install
+
+Download `Elditron.AppImage` from the [latest release](../../releases/latest), make it executable and open it.
+
+### With Gear Lever
+
+Open the AppImage with [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) to add it to your app menu. The release includes its own update address, so Gear Lever can find and install new versions without extra setup.
 
 ## Using it
 
 1. Quit the game.
-2. Open `Elditron.AppImage`. The first time, your current save appears as "My first scroll".
-3. Press "New scroll" for an empty set, or "Compare" to drag characters between two scrolls.
+2. Open Elditron. The first time, your current save appears as "My first scroll".
+3. Press "New scroll" for an empty set of ten slots, or "Compare" to drag characters between two scrolls.
 4. Press "Load", then start the game as usual.
 
-While the game runs you can browse your scrolls, but you cannot load one or change the characters in the active one.
+Elditron finds your save automatically. If it cannot, use "Choose save file" at the bottom of the window.
 
-Elditron only touches `ER0000.co2`. Your regular Elden Ring save (`ER0000.sl2`) is left alone.
+While any Elden Ring is running you can browse your scrolls, but you cannot load one or change the characters in the active one.
 
-## Where things are
+## Your data
 
-Everything is in `Documents/Elditron`:
+Everything is stored in `Documents/Elditron`.
 
-- `scrolls/` holds one save per scroll.
-- `backups/` holds a dated folder for each backup, with a normal `ER0000.co2` inside.
+| Folder | Contents |
+|---|---|
+| `scrolls/` | One save file for each scroll |
+| `backups/` | A dated folder for each backup, with a normal `ER0000.co2` inside |
 
-Each backup is about 29 MB. Elditron deletes none of them unless you use "Clean up old backups" in a scroll's version history.
+A backup takes about 29 MB. Elditron deletes none of them unless you use "Clean up old backups" in a scroll's version history.
 
-## Getting a save back without the app
+### Restoring a save without the app
 
-Quit the game. Copy the `ER0000.co2` from the backup folder you want over the one in your game's save folder, and delete the `ER0000.co2.bak` next to it. The save folder is shown at the bottom of the Elditron window.
+1. Quit the game.
+2. Copy `ER0000.co2` from the backup you want into the game's save folder, replacing the file there. The Elditron window shows the folder's path at the bottom.
+3. Delete `ER0000.co2.bak` from the same folder.
 
-## Building it
+## Development
 
-```
+You need Node 26.
+
+```sh
 npm install
+npm run typecheck
 npm test
-npm run dist
+npm start        # run from source
+npm run dist     # build dist/Elditron.AppImage
 ```
 
-The AppImage is written to `dist/`.
+| Path | Contents |
+|---|---|
+| `src/core/` | Save format, scroll library, backups, syncing and game detection |
+| `src/main/` | Electron main process |
+| `src/renderer/` | Interface |
+| `tests/` | Tests, which build their own fake saves |
+
+Set `ELDITRON_HOME` and `ELDITRON_SAVE` to try changes against a copy instead of your real data.
+
+### Publishing an update
+
+```sh
+npm version patch
+git push --follow-tags
+```
+
+Use `minor` or `major` in place of `patch` for larger changes. Pushing the tag runs the tests, builds the AppImage and publishes a release.
+
+## Disclaimer
+
+Elditron is an unofficial fan project. It is not affiliated with FromSoftware, Bandai Namco or the Seamless Co-op authors. Editing save files carries some risk, so keep your backups.
