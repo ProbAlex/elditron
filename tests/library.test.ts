@@ -596,3 +596,13 @@ test('a deleted scroll keeps its backups and they are still pruned by deleteOldV
   lib.deleteOldVersions(1);
   assert.equal(lib.versions(a.id).length, 1);
 });
+
+test('a save that belongs to no scroll can be backed up', async () => {
+  const { UNATTACHED, Library } = await import('../src/core/library.ts');
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const lib = new Library(mkdtempSync(join(tmpdir(), 'elditron-')));
+  const v = lib.backup(Buffer.from('x'), { scrollId: UNATTACHED, scrollName: 'Live save', reason: 'At startup' });
+  if (lib.readVersion(v.id).data.toString() !== 'x') throw new Error('backup unreadable');
+});

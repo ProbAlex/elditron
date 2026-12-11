@@ -10,6 +10,9 @@ import { atomicWrite, sha256 } from './files.ts';
 import { UserError } from './types.ts';
 import type { Scroll, Version } from './types.ts';
 
+/** scrollId for a backup of a save that belongs to no scroll yet. */
+export const UNATTACHED = 'live';
+
 const NAME_MAX = 60;
 const NOTE_MAX = 500;
 const SLUG_MAX = 40;
@@ -217,7 +220,8 @@ export class Library {
 
   /** Store a dated copy. If the newest version of this scroll has identical bytes, return it instead. */
   backup(data: Buffer, info: { scrollId: string; scrollName: string; reason: string }): Version {
-    anyOf(this.load(), info.scrollId);
+    // UNATTACHED covers the live save before any scroll owns it.
+    if (info.scrollId !== UNATTACHED) anyOf(this.load(), info.scrollId);
     const all = this.allVersions();
     const newest = sortNewestFirst(all.filter(v => v.scrollId === info.scrollId))[0];
     const hash = sha256(data);
