@@ -245,6 +245,10 @@ async function moveScroll(fromId: string, toId: string): Promise<void> {
 
 function renderContent(): void {
   const content = byId('content');
+  // Rebuilding the DOM would otherwise jump every list back to the top.
+  const scrollers = () => [content, ...content.querySelectorAll<HTMLElement>('.pane')];
+  const offsets = scrollers().map((node) => node.scrollTop);
+  queueMicrotask(() => scrollers().forEach((node, i) => { node.scrollTop = offsets[i] ?? 0; }));
   content.replaceChildren();
   if (!state) {
     content.append(el('p', { cls: 'placeholder', text: strings.app.loading }));
