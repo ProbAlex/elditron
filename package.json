@@ -20,7 +20,7 @@
     "typecheck": "tsc",
     "build": "node scripts/build.mjs",
     "start": "npm run build && electron .",
-    "dist": "npm run build && electron-builder --linux AppImage --publish never"
+    "dist": "npm run build && electron-builder --linux AppImage --publish never && node scripts/finish-appimage.mjs"
   },
   "build": {
     "appId": "local.anand.elditron",
