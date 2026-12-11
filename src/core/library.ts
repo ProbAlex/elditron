@@ -265,7 +265,7 @@ export class Library {
 
   /** Delete all but the newest keepPerScroll versions of each scroll. keepPerScroll must be >= 1. */
   deleteOldVersions(keepPerScroll: number): void {
-    if (!Number.isInteger(keepPerScroll) || keepPerScroll < 1) fail('keepPerScroll must be a whole number, 1 or more.');
+    if (!Number.isInteger(keepPerScroll) || keepPerScroll < 1) fail('Keep at least one backup for each scroll.');
     const kept = new Map<string, number>();
     for (const v of sortNewestFirst(this.allVersions())) {
       const count = kept.get(v.scrollId) ?? 0;

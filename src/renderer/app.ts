@@ -271,6 +271,7 @@ function primaryPane(state: State, sv: ScrollView): HTMLElement {
   const hints: string[] = [];
   if (loadReason) hints.push(loadReason);
   if (lockedBy(state, sv)) hints.push(strings.detail.locked);
+  if (sv.active) hints.push(strings.detail.deleteActive);
   if (!compareId && state.scrolls.length < 2) hints.push(strings.detail.compareNeedsTwo);
 
   const header = el('header', { cls: 'pane-header' }, [
@@ -299,7 +300,7 @@ function primaryPane(state: State, sv: ScrollView): HTMLElement {
       disabled: compareId === null && state.scrolls.length < 2,
       onClick: toggleCompare,
     }),
-    button(strings.detail.delete, { key: 'delete-scroll', danger: true, onClick: () => deleteScrollDialog(host, sv) }),
+    button(strings.detail.delete, { key: 'delete-scroll', danger: true, disabled: sv.active, onClick: () => deleteScrollDialog(host, sv) }),
   ]);
 
   const hintBox = el('div', { cls: 'hints' }, hints.map((h) => el('p', { cls: 'hint', text: h })));

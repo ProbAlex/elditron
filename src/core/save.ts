@@ -56,7 +56,7 @@ function checkSection(buf: Buffer, start: number, size: number, what: string): v
   const stored = buf.subarray(start, start + HEADER);
   const actual = md5(buf.subarray(start + HEADER, start + HEADER + size));
   if (!stored.equals(actual)) {
-    throw new UserError(`The ${what} checksum does not match its data, so the save is corrupted or was edited outside the game.`);
+    throw new UserError(`The ${what} checksum does not match, so the save file is damaged.`);
   }
 }
 
@@ -119,16 +119,16 @@ export function assertValidSave(buf: Buffer): void {
     throw new UserError('The save data is not a file.');
   }
   if (buf.length !== LAYOUT.fileSize) {
-    throw new UserError(`The save is ${buf.length} bytes, but an Elden Ring save must be exactly ${LAYOUT.fileSize} bytes. The file may be truncated or not a save.`);
+    throw new UserError('The file is the wrong size for an Elden Ring save. It may be cut off, or it may not be a save.');
   }
   if (buf.toString('latin1', 0, 4) !== LAYOUT.magic) {
-    throw new UserError('The file does not start with the BND4 signature, so it is not an Elden Ring save.');
+    throw new UserError('The file is not an Elden Ring save.');
   }
   for (let slot = 0; slot < SLOT_COUNT; slot++) {
     checkSection(buf, slotHeader(slot), LAYOUT.slotSize, `slot ${slot + 1}`);
   }
-  checkSection(buf, LAYOUT.menuStart, LAYOUT.menuSize, 'menu (USER_DATA010)');
-  checkSection(buf, LAYOUT.regulationStart, LAYOUT.regulationSize, 'regulation (USER_DATA011)');
+  checkSection(buf, LAYOUT.menuStart, LAYOUT.menuSize, 'menu');
+  checkSection(buf, LAYOUT.regulationStart, LAYOUT.regulationSize, 'regulation');
 }
 
 /** Validates, then returns the Steam ID (decimal string) and the in-use slots. */
