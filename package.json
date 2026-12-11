@@ -36,10 +36,12 @@
     "linux": {
       "target": "AppImage",
       "icon": "assets/icon.png",
-      "category": "Utility"
+      "category": "Utility",
+      "syncDesktopName": true
     },
     "appImage": {
       "artifactName": "Elditron.AppImage"
     }
-  }
+  },
+  "desktopName": "elditron.desktop"
 }
