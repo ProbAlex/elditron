@@ -68,13 +68,13 @@ test('assertValidSave rejects a non-buffer', () => {
 test('assertValidSave names the slot whose data was changed', () => {
   const buf = makeSave([ALPHA]);
   buf[slotStart(4) + 16 + 1234] ^= 0xff;
-  assertUserError(() => assertValidSave(buf), /slot 4/);
+  assertUserError(() => assertValidSave(buf), /slot 5/);
 });
 
 test('assertValidSave rejects a slot whose stored MD5 is wrong', () => {
   const buf = makeSave([ALPHA]);
   buf[slotStart(2)] ^= 0x01;
-  assertUserError(() => assertValidSave(buf), /slot 2/);
+  assertUserError(() => assertValidSave(buf), /slot 3/);
 });
 
 test('assertValidSave rejects a changed menu section', () => {
@@ -200,8 +200,8 @@ test('copyCharacter refuses bad slot indices', () => {
   const src = makeSave([ALPHA]);
   const dst = makeSave([]);
   for (const bad of [-1, 10, 1.5, NaN, '0', undefined]) {
-    assertUserError(() => copyCharacter(src, bad as number, dst, 0), /whole number from 0 to 9/);
-    assertUserError(() => copyCharacter(src, 0, dst, bad as number), /whole number from 0 to 9/);
+    assertUserError(() => copyCharacter(src, bad as number, dst, 0), /whole number from 1 to 10/);
+    assertUserError(() => copyCharacter(src, 0, dst, bad as number), /whole number from 1 to 10/);
   }
 });
 
@@ -209,7 +209,7 @@ test('copyCharacter refuses an invalid save', () => {
   const src = makeSave([ALPHA]);
   const dst = makeSave([]);
   src[slotStart(0) + 20] ^= 0x01;
-  assertUserError(() => copyCharacter(src, 0, dst, 0), /slot 0/);
+  assertUserError(() => copyCharacter(src, 0, dst, 0), /slot 1/);
 });
 
 // ---- deleteCharacter ----------------------------------------------------

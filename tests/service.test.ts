@@ -146,7 +146,8 @@ test('init clears the active scroll when the live path now points at another fil
   env.livePath.v = other;
   service(env).init();
 
-  assert.equal(env.lib.activeId(), null);
+  assert.notEqual(env.lib.activeId(), active.id, 'the old scroll must not own the new file');
+  assert.equal(env.lib.read(env.lib.activeId()!).equals(otherBytes), true, 'the chosen file becomes its own scroll');
   assert.equal(env.lib.read(active.id).equals(saveA()), true, 'the scroll must keep its own bytes');
   assert.equal(readFileSync(other).equals(otherBytes), true, 'the chosen file must not be touched by sync');
 });
@@ -154,9 +155,11 @@ test('init clears the active scroll when the live path now points at another fil
 test('init clears the active scroll when deployed.json is missing', t => {
   const env = setup(t);
   adopted(env);
+  const before = env.lib.activeId();
   rmSync(join(env.home, 'deployed.json'));
   service(env).init();
-  assert.equal(env.lib.activeId(), null);
+  assert.equal(env.lib.list().length, 1, 'an identical scroll is reused, not duplicated');
+  assert.equal(env.lib.activeId(), before);
 });
 
 test('init can run again after a save is chosen and then adopts it when the library is still empty', t => {
@@ -724,4 +727,40 @@ test('deleteOldVersions keeps the newest backup of each scroll and rejects a kee
   refuses(() => svc.deleteOldVersions(0), /at least one backup/);
   svc.deleteOldVersions(1);
   assert.equal(svc.versions(x.id).length, 1);
+});
+
+test('a different live save becomes its own visible scroll', async () => {
+  const { mkdtempSync, writeFileSync, rmSync, existsSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { Library } = await import('../src/core/library.ts');
+  const { Service } = await import('../src/core/service.ts');
+  const { makeSave } = await import('./fixture.ts');
+  const dir = mkdtempSync(join(tmpdir(), 'elditron-adopt-'));
+  const a = join(dir, 'a.co2'), b = join(dir, 'b.co2');
+  writeFileSync(a, makeSave([{ slot: 0, name: 'Alpha', level: 1, seconds: 1 }]));
+  writeFileSync(`${a}.bak`, makeSave([{ slot: 0, name: 'Older', level: 1, seconds: 1 }]));
+  writeFileSync(b, makeSave([{ slot: 0, name: 'Bravo', level: 2, seconds: 2 }]));
+  let path = a;
+  const service = new Service({ library: new Library(join(dir, 'lib')), savePath: () => path, isGameRunning: () => false });
+  service.init();
+  path = b;
+  service.init();
+  const names = service.state().scrolls.map(s => [s.name, s.active, s.characters[0].name]);
+  if (JSON.stringify(names) !== JSON.stringify([['My first scroll', false, 'Alpha'], ['Save found in game', true, 'Bravo']])) throw new Error(JSON.stringify(names));
+
+  // Loading the active scroll puts a missing live file back.
+  const active = service.state().scrolls[1].id;
+  rmSync(b);
+  service.load(active);
+  if (!existsSync(b)) throw new Error('live save was not restored');
+
+  // The older .bak never shows up as a version of a scroll.
+  const first = service.state().scrolls[0].id;
+  path = a;
+  service.init();
+  service.load(active);
+  for (const v of service.versions(first)) {
+    if (v.scrollName === "Game's .bak file") throw new Error('bak listed under a scroll');
+  }
 });

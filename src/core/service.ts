@@ -8,7 +8,7 @@
 //   live -> scroll. Back up the old scroll copy first when its character names/slots differ from the live file or its
 //   newest backup is 15 minutes old or more. An invalid (half-written) or missing live file changes nothing.
 // init(): back up the live save; if the library is empty, adopt it as "My first scroll" and make it active.
-//   A fresh library with a damaged or missing live save stays empty.
+//   A valid live save with no active scroll is adopted the same way (see adopt()). A damaged or missing one is not.
 // load(id): refuse if game running. If the live file exists but is invalid: back it up, then refuse.
 //   sync; back up live; back up target; convert target to the live Steam ID if they differ; write the live file
 //   and "<live>.bak" (so the game cannot fall back to the previous set); read back and compare; setActive; markLoaded.
@@ -47,6 +47,7 @@ const ACTIVE_REMOVE = 'The active scroll cannot be removed. Make another scroll 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
 const LIVE_LABEL = 'Live save';
 const FIRST_SCROLL = 'My first scroll';
+const FOUND_SCROLL = 'Save found in game';
 const DEPLOYED_FILE = 'deployed.json';
 const BAK_SUFFIX = '.bak';
 
@@ -112,15 +113,7 @@ export class Service {
     if (active !== null && live !== null && !this.deployedTo(active, live)) this.library.setActive(null);
 
     this.backupCurrent('When Elditron starts');
-
-    if (live !== null && existsSync(live) && this.library.list().length === 0) {
-      const bytes = readFileSync(live);
-      if (isValid(bytes)) {
-        const scroll = this.library.create(FIRST_SCROLL, bytes);
-        this.library.setActive(scroll.id);
-        this.writeDeployment(scroll.id, live);
-      }
-    }
+    this.adopt();
     if (this.library.activeId() !== null) this.sync();
 
     this.lastSig = this.sigOf(live);
@@ -168,11 +161,12 @@ export class Service {
     const target = this.liveScroll(id);
     const live = this.requireLive();
     if (this.isGameRunning()) throw new UserError(CLOSE_GAME_LOAD);
-    if (this.library.activeId() === target.id && this.deployedTo(target.id, live)) {
+    if (this.library.activeId() === target.id && this.deployedTo(target.id, live) && existsSync(live)) {
       this.sync();
       return;
     }
 
+    this.adopt();
     this.prepare('Before loading another scroll');
     if (existsSync(live)) {
       try {
@@ -394,6 +388,22 @@ export class Service {
 
   // ---- internals ----
 
+  /**
+   * A valid live save that no scroll owns (first run, or the user picked another file) must stay visible in the
+   * app: make the identical scroll active if there is one, otherwise add it as a new scroll.
+   */
+  private adopt(): void {
+    const live = this.savePathOf();
+    if (this.library.activeId() !== null || live === null || !existsSync(live)) return;
+    const bytes = readFileSync(live);
+    if (!isValid(bytes)) return;
+    const scrolls = this.library.list();
+    const scroll = scrolls.find(s => existsSync(this.library.filePath(s.id)) && this.readScroll(s).equals(bytes))
+      ?? this.library.create(scrolls.length === 0 ? FIRST_SCROLL : FOUND_SCROLL, bytes);
+    this.library.setActive(scroll.id);
+    this.writeDeployment(scroll.id, live);
+  }
+
   /** Every user action that changes something starts here: sync, then back up the live save. */
   private prepare(reason: string): void {
     this.sync();
@@ -600,7 +610,10 @@ export class Service {
     if (existsSync(live)) this.backupBytes(readFileSync(live), reason, live);
     if (existsSync(bak)) {
       const old = readFileSync(bak);
-      if (!old.equals(bytes)) this.backupBytes(old, reason, live);
+      // Kept apart from scroll history: it is older than the live save and must not look like the latest version.
+      if (!old.equals(bytes)) {
+        this.library.backup(old, { scrollId: UNATTACHED, scrollName: "Game's .bak file", reason });
+      }
     }
     atomicWrite(live, bytes);
     atomicWrite(bak, bytes);
