@@ -20,7 +20,7 @@ Elditron reads and writes only the co-op save, `ER0000.co2`. It leaves your regu
 
 - 64-bit Linux with Steam, native or Flatpak.
 - Elden Ring with Seamless Co-op, run through Proton at least once so that a save exists.
-- FUSE 2 (`libfuse.so.2`), which AppImages need.
+- FUSE, which almost every desktop distribution includes. The old FUSE 2 library is not needed.
 
 It has been used on Aurora (Fedora Kinoite) with the Flatpak version of Steam and the mod added as a non-Steam game.
 
