@@ -51,14 +51,14 @@ test('assertValidSave accepts a well-formed save', () => {
 
 test('assertValidSave rejects a save of the wrong length', () => {
   const good = makeSave();
-  assertUserError(() => assertValidSave(good.subarray(0, L.fileSize - 1)), /bytes/);
-  assertUserError(() => assertValidSave(Buffer.concat([good, Buffer.alloc(1)])), /bytes/);
+  assertUserError(() => assertValidSave(good.subarray(0, L.fileSize - 1)), /wrong size/);
+  assertUserError(() => assertValidSave(Buffer.concat([good, Buffer.alloc(1)])), /wrong size/);
 });
 
 test('assertValidSave rejects a file without the BND4 signature', () => {
   const buf = makeSave();
   buf.write('XXXX', 0, 'latin1');
-  assertUserError(() => assertValidSave(buf), /BND4/);
+  assertUserError(() => assertValidSave(buf), /not an Elden Ring save/);
 });
 
 test('assertValidSave rejects a non-buffer', () => {
@@ -309,7 +309,7 @@ test('emptySave clears all ten slots and keeps the rest of the save', () => {
 test('emptySave validates its input', () => {
   const buf = makeSave([ALPHA]);
   buf.write('BAD!', 0, 'latin1');
-  assertUserError(() => emptySave(buf), /BND4/);
+  assertUserError(() => emptySave(buf), /not an Elden Ring save/);
 });
 
 // ---- convertSteamId -----------------------------------------------------

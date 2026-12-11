@@ -45,7 +45,8 @@ export const strings = {
     closeComparison: 'Close comparison',
     compareWith: 'Compare with',
     compareNeedsTwo: 'Create a second scroll to compare.',
-    loadActive: 'This scroll is already active.',
+    loadActive: 'This scroll is already loaded.',
+    deleteActive: 'To delete this scroll, load a different one first.',
     loadGameRunning: 'Close the game to load a scroll.',
     locked: 'Close the game to change the characters in the active scroll.',
     dropHint: 'Drag a character onto an empty slot in the other scroll, or use Move or copy.',
@@ -90,7 +91,7 @@ export const strings = {
       `This removes the character from slot ${slot} in ${scroll}. The other characters stay where they are.`,
     deleteCharacterAction: 'Delete character',
     restoreVersionTitle: 'Restore this version?',
-    restoreVersionBody: 'The current save is replaced by this version.',
+    restoreVersionBody: 'Elditron backs up the scroll as it is now, then replaces it with this version.',
     restoreVersionAction: 'Restore version',
     deletedTitle: 'Recently deleted',
     deletedEmpty: 'Nothing has been deleted.',
@@ -142,7 +143,7 @@ export const strings = {
 
   // Sample data for the preview build only (mock.ts).
   samples: {
-    savePath: '/home/player/.local/share/Elditron/ER0000.sl2',
+    savePath: '/home/player/saves/ER0000.co2',
     backupReasons: {
       load: 'Before loading another scroll',
       transfer: 'Before moving a character',
