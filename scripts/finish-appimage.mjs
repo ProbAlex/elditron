@@ -1,7 +1,8 @@
 // Run after electron-builder. Writes the update address into the AppImage (Gear Lever and
 // AppImageUpdate read it from the .upd_info section) and makes the matching .zsync file.
 import { execFileSync } from 'node:child_process';
-import { closeSync, openSync, readFileSync, writeSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { closeSync, openSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
 
 const file = 'dist/Elditron.AppImage';
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
@@ -39,5 +40,16 @@ if (!repo) {
 
   execFileSync('zsyncmake', ['-u', 'Elditron.AppImage', '-o', 'Elditron.AppImage.zsync', 'Elditron.AppImage'],
     { cwd: 'dist', stdio: 'inherit' });
+
+  // Gear Lever decides whether there is an update from the SHA-1 header. Newer zsyncmake
+  // versions leave it out, which would silently turn updates off.
+  const control = readFileSync(`${file}.zsync`);
+  const end = control.indexOf('\n\n');
+  let head = control.toString('latin1', 0, end);
+  if (!/^SHA-1: /m.test(head)) {
+    const sha1 = createHash('sha1').update(readFileSync(file)).digest('hex');
+    head = head.replace(/^Safe: (.*)$/m, 'Safe: $1,SHA-1').replace(/^URL: /m, `SHA-1: ${sha1}\nURL: `);
+    writeFileSync(`${file}.zsync`, Buffer.concat([Buffer.from(head, 'latin1'), control.subarray(end)]));
+  }
   console.log(`Update address set for ${repo}.`);
 }
