@@ -64,7 +64,7 @@ function checkSection(buf: Buffer, start: number, size: number, what: string): v
 
 function checkSlot(slot: number): void {
   if (!Number.isInteger(slot) || slot < 0 || slot >= SLOT_COUNT) {
-    throw new UserError(`A slot must be a whole number from 0 to ${SLOT_COUNT - 1}, not ${String(slot)}.`);
+    throw new UserError(`A slot must be a whole number from 1 to ${SLOT_COUNT}.`);
   }
 }
 
@@ -125,7 +125,7 @@ export function assertValidSave(buf: Buffer): void {
     throw new UserError('The file does not start with the BND4 signature, so it is not an Elden Ring save.');
   }
   for (let slot = 0; slot < SLOT_COUNT; slot++) {
-    checkSection(buf, slotHeader(slot), LAYOUT.slotSize, `slot ${slot}`);
+    checkSection(buf, slotHeader(slot), LAYOUT.slotSize, `slot ${slot + 1}`);
   }
   checkSection(buf, LAYOUT.menuStart, LAYOUT.menuSize, 'menu (USER_DATA010)');
   checkSection(buf, LAYOUT.regulationStart, LAYOUT.regulationSize, 'regulation (USER_DATA011)');
@@ -156,10 +156,10 @@ export function copyCharacter(src: Buffer, srcSlot: number, dst: Buffer, dstSlot
   checkSlot(srcSlot);
   checkSlot(dstSlot);
   if (!isInUse(src, srcSlot)) {
-    throw new UserError(`Slot ${srcSlot} in the source save is empty, so there is no character to copy.`);
+    throw new UserError(`Slot ${srcSlot + 1} in the source save is empty, so there is no character to copy.`);
   }
   if (dst[activeAt(dstSlot)] !== 0) {
-    throw new UserError(`Slot ${dstSlot} in the destination save is not empty. Delete the character there first; copying will not overwrite it.`);
+    throw new UserError(`Slot ${dstSlot + 1} in the destination save is not empty. Delete the character there first; copying will not overwrite it.`);
   }
 
   const out = Buffer.from(dst);
@@ -183,7 +183,7 @@ export function deleteCharacter(buf: Buffer, slot: number): Buffer {
   assertValidSave(buf);
   checkSlot(slot);
   if (!isInUse(buf, slot)) {
-    throw new UserError(`Slot ${slot} is empty, so there is no character to delete.`);
+    throw new UserError(`Slot ${slot + 1} is empty, so there is no character to delete.`);
   }
   const out = Buffer.from(buf);
   clearSlot(out, slot);
